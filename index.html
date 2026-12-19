@@ -27,6 +27,7 @@
       <nav class="nav-links" id="navLinks">
         <a href="#home" class="nav-link active"><span class="lang-zh">首页</span><span class="lang-en">Home</span></a>
         <a href="#projects" class="nav-link"><span class="lang-zh">项目</span><span class="lang-en">Projects</span></a>
+        <a href="#tools" class="nav-link"><span class="lang-zh">工具</span><span class="lang-en">Tools</span></a>
         <a href="#about" class="nav-link"><span class="lang-zh">关于</span><span class="lang-en">About</span></a>
         <a href="#contact" class="nav-link"><span class="lang-zh">联系</span><span class="lang-en">Contact</span></a>
       </nav>
@@ -188,11 +189,38 @@
       </div>
     </section>
 
+    <!-- Tools -->
+    <section class="section section-alt" id="tools">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-tag">/ 02</span>
+          <h2 class="section-title"><span class="lang-zh">实用工具</span><span class="lang-en">Engineering Tools</span></h2>
+          <p class="section-sub"><span class="lang-zh">把日常硬件设计里常用的计算做成在线小工具，随开随用。</span><span class="lang-en">Small online calculators for the numbers I look up most often in hardware design.</span></p>
+        </div>
+        <div class="tools-grid single">
+          <a class="tool-card reveal" href="tools/pcb-trace-current.html">
+            <div class="tool-icon">I/A</div>
+            <div class="tool-body">
+              <h3 class="tool-title"><span class="lang-zh">PCB 走线载流计算器</span><span class="lang-en">PCB Trace Current Calculator</span></h3>
+              <p class="tool-desc"><span class="lang-zh">基于 IPC-2221 经验公式，输入线宽、铜厚和允许温升，即可算出走线能过的持续电流、目标电流所需线宽以及压降与功耗。附带载流曲线和常用线宽速查表。</span><span class="lang-en">Based on the IPC-2221 empirical formula. Enter trace width, copper weight and allowed temperature rise to get the continuous current, required width for a target current, voltage drop and power loss. Includes a current-capacity chart and a quick reference table.</span></p>
+              <div class="tool-meta">IPC-2221 · 1 oz = 35 µm · ΔT = 10 °C</div>
+              <div class="tags">
+                <span class="tag">PCB</span>
+                <span class="tag"><span class="lang-zh">载流能力</span><span class="lang-en">Current capacity</span></span>
+                <span class="tag"><span class="lang-zh">温升</span><span class="lang-en">Temperature rise</span></span>
+              </div>
+              <span class="link-btn"><span class="lang-zh">打开工具</span><span class="lang-en">Open tool</span> →</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <!-- About -->
-    <section class="section section-alt" id="about">
+    <section class="section" id="about">
       <div class="container about-grid">
         <div class="about-text reveal">
-          <span class="section-tag">/ 02</span>
+          <span class="section-tag">/ 03</span>
           <h2 class="section-title"><span class="lang-zh">关于我</span><span class="lang-en">About Me</span></h2>
           <p><span class="lang-zh">我是一名嵌入式系统工程师，专注于硬件设计和嵌入式系统开发。拥有丰富的项目经验，包括四足机器人、太阳能小车、PCB 设计和无人机飞控系统等。</span><span class="lang-en">I am an embedded systems engineer, focusing on hardware design and embedded system development. I have rich project experience, including quadruped robots, solar cars, PCB design and UAV flight control systems.</span></p>
           <p><span class="lang-zh">我热爱技术创新，善于解决复杂的工程问题，并且具有良好的团队合作精神。我相信通过不断学习和实践，可以创造出更优秀的嵌入式系统解决方案。</span><span class="lang-en">I love technological innovation, am good at solving complex engineering problems, and have good team spirit. I believe that through continuous learning and practice, I can create better embedded system solutions.</span></p>
@@ -217,7 +245,7 @@
     <section class="section" id="contact">
       <div class="container">
         <div class="contact-card reveal">
-          <span class="section-tag center">/ 03</span>
+          <span class="section-tag center">/ 04</span>
           <h2 class="contact-title"><span class="lang-zh">让我们一起创造点什么</span><span class="lang-en">Let's Build Something Together</span></h2>
           <p class="contact-sub"><span class="lang-zh">如果您对我的项目感兴趣，或者有任何合作机会，欢迎通过邮箱与我联系。</span><span class="lang-en">If you are interested in my projects or have any cooperation opportunities, please feel free to contact me via email.</span></p>
           <a href="mailto:19929138242@163.com" class="btn btn-primary btn-lg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>19929138242@163.com</a>
