@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="基于 IPC-2221 的 PCB 走线载流能力计算器：线宽、铜厚、温升与压降计算 / PCB trace current capacity calculator based on IPC-2221" />
+  <meta name="description" content="基于 IPC-2221 的 PCB 走线载流能力计算器：线宽、铜厚、温升、多层并联与压降计算 / PCB trace current capacity calculator based on IPC-2221" />
   <title>PCB 走线载流计算器 · 王高栓</title>
   <script>
     (function () {
@@ -60,26 +60,37 @@
         <div class="section-head reveal">
           <span class="section-tag">/ 02</span>
           <h2 class="section-title"><span class="lang-zh">PCB 走线载流计算器</span><span class="lang-en">PCB Trace Current Calculator</span></h2>
-          <p class="section-sub"><span class="lang-zh">按 IPC-2221 经验公式估算走线的持续载流能力、所需线宽与压降。默认 1 oz 铜厚、10 °C 温升。</span><span class="lang-en">Estimate continuous trace current, required width and voltage drop with the IPC-2221 empirical formula. Defaults: 1 oz copper, 10 °C temperature rise.</span></p>
+          <p class="section-sub"><span class="lang-zh">按 IPC-2221 经验公式估算走线的持续载流能力、所需线宽与压降。支持自定义铜厚、温升与多层并联。</span><span class="lang-en">Estimate continuous trace current, required width and voltage drop with the IPC-2221 empirical formula. Supports custom copper weight, temperature rise and parallel layers.</span></p>
         </div>
 
         <div class="tool-panel reveal">
-          <div class="formula-bar">I = k · ΔT<sup>0.44</sup> · A<sup>0.725</sup> &nbsp;|&nbsp; k = 0.048 (outer) / 0.024 (inner) &nbsp;|&nbsp; A = width × thickness (mil²)</div>
+          <div class="formula-bar">I<sub>total</sub> = N · k · ΔT<sup>0.44</sup> · A<sup>0.725</sup> &nbsp;|&nbsp; k = 0.048 (outer) / 0.024 (inner) &nbsp;|&nbsp; A = width × thickness (mil²) &nbsp;|&nbsp; N = <span class="lang-zh">并联层数</span><span class="lang-en">parallel layers</span></div>
 
           <div class="panel-label">01 / <span class="lang-zh">输入参数</span><span class="lang-en">Inputs</span></div>
           <div class="ctrl-grid">
             <div class="ctrl">
               <label for="inWidth"><span class="lang-zh">线宽</span><span class="lang-en">Trace width</span><span class="ctrl-val" id="vWidth">1.0 mm</span></label>
-              <input type="range" id="inWidth" min="0.1" max="5" step="0.1" value="1" />
+              <input type="range" id="inWidth" min="0.1" max="20" step="0.1" value="1" />
+              <input class="ctrl-num" type="number" id="inWidthNum" min="0.05" max="20" step="0.05" value="1" aria-label="Trace width in mm" />
+              <span class="ctrl-note"><span class="lang-zh">0.05 – 20 mm，可精确输入</span><span class="lang-en">0.05 – 20 mm, type an exact value</span></span>
             </div>
             <div class="ctrl">
               <label for="inOz"><span class="lang-zh">铜厚</span><span class="lang-en">Copper weight</span></label>
               <select id="inOz">
+                <option value="0.25">0.25 oz (8.75 µm)</option>
                 <option value="0.5">0.5 oz (17.5 µm)</option>
                 <option value="1" selected>1 oz (35 µm)</option>
                 <option value="2">2 oz (70 µm)</option>
                 <option value="3">3 oz (105 µm)</option>
+                <option value="4">4 oz (140 µm)</option>
+                <option value="6">6 oz (210 µm)</option>
+                <option value="8">8 oz (280 µm)</option>
+                <option value="10">10 oz (350 µm)</option>
+                <option value="12">12 oz (420 µm)</option>
+                <option value="custom">自定义 / Custom…</option>
               </select>
+              <input class="ctrl-num" type="number" id="inOzCustom" min="0.25" max="20" step="0.25" value="2" aria-label="Custom copper weight in oz" hidden />
+              <span class="ctrl-note"><span class="lang-zh">常用 0.25 – 12 oz，最高可自定义 20 oz</span><span class="lang-en">0.25 – 12 oz typical, up to 20 oz custom</span></span>
             </div>
             <div class="ctrl">
               <label for="inLayer"><span class="lang-zh">所在层</span><span class="lang-en">Layer</span></label>
@@ -87,39 +98,44 @@
                 <option value="ext" selected>外层 / External</option>
                 <option value="int">内层 / Internal</option>
               </select>
+              <span class="ctrl-note"><span class="lang-zh">多层混合时按内层保守估算</span><span class="lang-en">For mixed stacks, use internal (conservative)</span></span>
             </div>
             <div class="ctrl">
-              <label for="inRise"><span class="lang-zh">允许温升 ΔT</span><span class="lang-en">Temperature rise</span></label>
-              <select id="inRise">
-                <option value="10" selected>10 °C</option>
-                <option value="20">20 °C</option>
-                <option value="30">30 °C</option>
-              </select>
+              <label for="inRise"><span class="lang-zh">允许温升 ΔT</span><span class="lang-en">Temperature rise</span><span class="ctrl-val" id="vRise">10 °C</span></label>
+              <input type="range" id="inRise" min="1" max="100" step="1" value="10" />
+              <span class="ctrl-note"><span class="lang-zh">1 – 100 °C，常用 10 / 20 / 30 °C</span><span class="lang-en">1 – 100 °C, typical 10 / 20 / 30 °C</span></span>
             </div>
             <div class="ctrl">
-              <label for="inTarget"><span class="lang-zh">目标电流</span><span class="lang-en">Target current</span></label>
-              <input type="number" id="inTarget" min="0.01" max="50" step="0.1" value="3" />
+              <label for="inLayers"><span class="lang-zh">并联层数 N</span><span class="lang-en">Parallel layers</span><span class="ctrl-val"><span id="vLayers">1</span> <span class="lang-zh">层</span><span class="lang-en">layers</span></span></label>
+              <input type="range" id="inLayers" min="1" max="8" step="1" value="1" />
+              <span class="ctrl-note"><span class="lang-zh">1 – 8 层，相同线宽均匀分流</span><span class="lang-en">1 – 8 layers, equal width &amp; even sharing</span></span>
+            </div>
+            <div class="ctrl">
+              <label for="inTarget"><span class="lang-zh">目标电流（总）</span><span class="lang-en">Target current (total)</span></label>
+              <input type="number" id="inTarget" min="0.01" max="500" step="0.1" value="3" />
+              <span class="ctrl-note">0.01 – 500 A</span>
             </div>
             <div class="ctrl">
               <label for="inLen"><span class="lang-zh">走线长度</span><span class="lang-en">Trace length</span></label>
-              <input type="number" id="inLen" min="1" max="1000" step="10" value="50" />
+              <input type="number" id="inLen" min="1" max="5000" step="10" value="50" />
+              <span class="ctrl-note">1 – 5000 mm</span>
             </div>
           </div>
 
           <div class="panel-label">02 / <span class="lang-zh">计算结果</span><span class="lang-en">Results</span></div>
           <div class="metrics">
-            <div class="metric"><div class="m-label"><span class="lang-zh">允许持续电流</span><span class="lang-en">Max current</span></div><div class="m-value" id="outCurrent">2.38 <small>A</small></div></div>
-            <div class="metric"><div class="m-label"><span class="lang-zh">目标电流所需线宽</span><span class="lang-en">Width for target</span></div><div class="m-value" id="outWidth">1.37 <small>mm</small></div></div>
+            <div class="metric"><div class="m-label"><span class="lang-zh">允许持续电流（总）</span><span class="lang-en">Max current (total)</span></div><div class="m-value" id="outCurrent">2.38 <small>A</small></div></div>
+            <div class="metric"><div class="m-label"><span class="lang-zh">每层所需线宽</span><span class="lang-en">Width per layer</span></div><div class="m-value" id="outWidth">1.37 <small>mm</small></div></div>
             <div class="metric"><div class="m-label"><span class="lang-zh">压降 @ 允许电流</span><span class="lang-en">Voltage drop</span></div><div class="m-value" id="outDrop">59 <small>mV</small></div></div>
-            <div class="metric"><div class="m-label"><span class="lang-zh">走线功耗</span><span class="lang-en">Power loss</span></div><div class="m-value" id="outPower">140 <small>mW</small></div></div>
+            <div class="metric"><div class="m-label"><span class="lang-zh">总走线功耗</span><span class="lang-en">Total power loss</span></div><div class="m-value" id="outPower">140 <small>mW</small></div></div>
           </div>
           <div class="panel-hint" id="hint">A = 53.9 mil² · R = 24.8 mΩ · 1 oz = 1.37 mil = 34.8 µm</div>
 
           <div class="chart-wrap">
-            <div class="panel-label">03 / <span class="lang-zh">线宽 - 载流曲线</span><span class="lang-en">Width vs current</span></div>
+            <div class="panel-label">03 / <span class="lang-zh">线宽 - 总载流曲线</span><span class="lang-en">Width vs total current</span></div>
             <div class="chart-legend">
-              <span class="lg-ext"><i></i><span class="lang-zh">外层（实线）</span><span class="lang-en">External (solid)</span></span>
-              <span class="lg-int"><i></i><span class="lang-zh">内层（虚线）</span><span class="lang-en">Internal (dashed)</span></span>
+              <span class="lg-ext"><i></i><span class="lang-zh">外层</span><span class="lang-en">External</span> ×<span class="lg-n">1</span> <span class="lang-zh">层（实线）</span><span class="lang-en">layers (solid)</span></span>
+              <span class="lg-int"><i></i><span class="lang-zh">内层</span><span class="lang-en">Internal</span> ×<span class="lg-n">1</span> <span class="lang-zh">层（虚线）</span><span class="lang-en">layers (dashed)</span></span>
               <span><span class="lang-zh">竖线为当前线宽</span><span class="lang-en">Vertical line = current width</span></span>
             </div>
             <svg class="chart-svg" id="chart" viewBox="0 0 680 262" role="img" aria-label="线宽与载流能力关系曲线，对比外层与内层走线"><title>Width vs current</title><desc>Current capacity curves for external and internal PCB traces.</desc></svg>
@@ -131,9 +147,10 @@
             <h3><span class="lang-zh">公式说明</span><span class="lang-en">How it works</span></h3>
             <ul>
               <li><span class="lang-zh">1 oz 铜 = 31.1 g 铜均匀铺在 1 平方英尺上，厚度 1.37 mil ≈ 34.8 µm（行业常取 35 µm）。</span><span class="lang-en">1 oz copper = 31.1 g spread over 1 ft², i.e. 1.37 mil ≈ 34.8 µm (rounded to 35 µm).</span></li>
-              <li><span class="lang-zh">A 为走线横截面积（mil²）= 宽度 × 铜厚；1 mm = 39.37 mil。</span><span class="lang-en">A is the cross-section in mil² = width × thickness; 1 mm = 39.37 mil.</span></li>
+              <li><span class="lang-zh">A 为单层走线横截面积（mil²）= 宽度 × 铜厚；1 mm = 39.37 mil。</span><span class="lang-en">A is the per-layer cross-section in mil² = width × thickness; 1 mm = 39.37 mil.</span></li>
               <li><span class="lang-zh">外层 k = 0.048，内层 k = 0.024；内层无空气对流，同宽走线载流约为外层一半。</span><span class="lang-en">k = 0.048 for external, 0.024 for internal; internal traces carry about half the current.</span></li>
-              <li><span class="lang-zh">反算线宽：A = (I / (k·ΔT^0.44))^(1/0.725)，再除以铜厚。</span><span class="lang-en">To solve for width: A = (I / (k·ΔT^0.44))^(1/0.725), then divide by copper thickness.</span></li>
+              <li><span class="lang-zh">N 层相同走线并联：总载流 = N × 单层载流，等效电阻 = 单层电阻 / N；反算线宽按目标电流 / N 计算。</span><span class="lang-en">With N parallel traces: total current = N × single-layer current, equivalent resistance = R / N; solve width using target current / N.</span></li>
+              <li><span class="lang-zh">注意压降与层数无关：每条线仍分到单层电流，压降 = I<sub>单层</sub> × R<sub>单层</sub>；总功耗则随层数线性增加。</span><span class="lang-en">Voltage drop does not shrink with layers: each branch still carries the single-layer current, so drop = I₁ × R₁; total power grows linearly with N.</span></li>
               <li><span class="lang-zh">压降与功耗用铜电阻率 1.724×10⁻⁸ Ω·m 估算，未计入温升对电阻的影响。</span><span class="lang-en">Voltage drop and power use copper resistivity 1.724×10⁻⁸ Ω·m; temperature coefficient not included.</span></li>
             </ul>
           </div>
@@ -141,29 +158,32 @@
             <h3><span class="lang-zh">工程建议</span><span class="lang-en">Design notes</span></h3>
             <ul>
               <li><span class="lang-zh">量产建议留 30%～50% 余量，或按目标电流的 1.5 倍选线宽。</span><span class="lang-en">Keep 30–50% margin for production, or size for 1.5× the target current.</span></li>
-              <li><span class="lang-zh">结果对应「允许温升」，不是熔断电流；短时脉冲可适当放宽。</span><span class="lang-en">Results are for an allowed temperature rise, not fusing current; short pulses can be relaxed.</span></li>
+              <li><span class="lang-zh">结果对应「允许温升」，不是熔断电流；短时脉冲可适当放宽。ΔT 超过 50 °C 已超出 IPC-2221 常规区间，仅供参考。</span><span class="lang-en">Results are for an allowed temperature rise, not fusing current; short pulses can be relaxed. ΔT above 50 °C is outside the usual IPC-2221 range — indicative only.</span></li>
+              <li><span class="lang-zh">多层并联的前提是层间散热互不恶化、过孔与焊盘能承担分流；内外层混用时统一按内层 k 取值更稳妥。</span><span class="lang-en">Parallel layers assume heat does not accumulate between layers and vias/pads can share the current; for mixed stacks, use the internal k for all layers.</span></li>
               <li><span class="lang-zh">长距离供电常常先卡在压降上，务必同时看压降与功耗。</span><span class="lang-en">Long power runs often fail on voltage drop first — check both drop and power loss.</span></li>
               <li><span class="lang-zh">IPC-2152 考虑邻近铜平面散热，结果可能比本页大 1.5～2 倍；不确定时按保守值取。</span><span class="lang-en">IPC-2152 accounts for heat spreading in planes and can allow 1.5–2× more; when unsure, stay conservative.</span></li>
-              <li><span class="lang-zh">大电流优先铺铜、上 2 oz 铜、阻焊开窗上锡、加散热过孔或多层并联。</span><span class="lang-en">For high current: copper pours, 2 oz copper, solder-mask openings, thermal vias or parallel layers.</span></li>
+              <li><span class="lang-zh">4 oz 以上厚铜需特殊工艺，侧蚀会让实际线宽小于设计值；大电流优先铺铜、阻焊开窗上锡、加散热过孔或多层并联。</span><span class="lang-en">Above 4 oz needs special processing and undercut narrows the finished trace; for high current prefer pours, solder-mask openings, thermal vias or parallel layers.</span></li>
             </ul>
           </div>
         </div>
 
         <div class="tool-panel reveal" id="reference">
-          <div class="panel-label">04 / <span class="lang-zh">常用线宽速查</span><span class="lang-en">Quick reference</span></div>
-          <p class="tool-meta"><span class="lang-zh">1 oz 铜厚 · ΔT = 10 °C · IPC-2221</span><span class="lang-en">1 oz copper · ΔT = 10 °C · IPC-2221</span></p>
-          <table class="ref-table">
-            <thead>
-              <tr>
-                <th><span class="lang-zh">线宽</span><span class="lang-en">Width</span></th>
-                <th>0.25 mm</th><th>0.5 mm</th><th>1 mm</th><th>2 mm</th><th>5 mm</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td><span class="lang-zh">外层</span><span class="lang-en">External</span></td><td>0.88 A</td><td>1.46 A</td><td>2.38 A</td><td>3.94 A</td><td>7.68 A</td></tr>
-              <tr><td><span class="lang-zh">内层</span><span class="lang-en">Internal</span></td><td>0.44 A</td><td>0.73 A</td><td>1.19 A</td><td>1.97 A</td><td>3.84 A</td></tr>
-            </tbody>
-          </table>
+          <div class="panel-label">04 / <span class="lang-zh">常用线宽速查（单层）</span><span class="lang-en">Quick reference (per layer)</span></div>
+          <p class="tool-meta"><span class="lang-zh">1 oz 铜厚 · ΔT = 10 °C · IPC-2221 · N 层并联时数值 × N</span><span class="lang-en">1 oz copper · ΔT = 10 °C · IPC-2221 · multiply by N for N parallel layers</span></p>
+          <div class="ref-scroll">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th><span class="lang-zh">线宽</span><span class="lang-en">Width</span></th>
+                  <th>0.25 mm</th><th>0.5 mm</th><th>1 mm</th><th>2 mm</th><th>5 mm</th><th>10 mm</th><th>20 mm</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="lang-zh">外层</span><span class="lang-en">External</span></td><td>0.88 A</td><td>1.46 A</td><td>2.38 A</td><td>3.94 A</td><td>7.68 A</td><td>12.7 A</td><td>21.0 A</td></tr>
+                <tr><td><span class="lang-zh">内层</span><span class="lang-en">Internal</span></td><td>0.44 A</td><td>0.73 A</td><td>1.19 A</td><td>1.97 A</td><td>3.84 A</td><td>6.32 A</td><td>10.5 A</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div style="text-align:center;margin-top:36px">
@@ -183,6 +203,9 @@
   <script>
     (function () {
       const $ = id => document.getElementById(id);
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, isFinite(v) ? v : a));
+      const K = { ext: 0.048, int: 0.024 };
+      const WMAX = 20;
 
       $('year').textContent = new Date().getFullYear();
       $('themeToggle').addEventListener('click', () => {
@@ -206,67 +229,93 @@
       }, { threshold: 0.12 });
       document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
-      const K = { ext: 0.048, int: 0.024 };
-      const inputs = () => ({
-        w: parseFloat($('inWidth').value),
-        oz: parseFloat($('inOz').value),
-        layer: $('inLayer').value,
-        dT: parseFloat($('inRise').value),
-        target: parseFloat($('inTarget').value) || 0.01,
-        len: parseFloat($('inLen').value) || 1
-      });
       const area = (w, oz) => w * 39.3701 * 1.37 * oz;
       const current = (w, oz, k, dT) => k * Math.pow(dT, 0.44) * Math.pow(area(w, oz), 0.725);
       const widthFor = (I, oz, k, dT) => Math.pow(I / (k * Math.pow(dT, 0.44)), 1 / 0.725) / (1.37 * oz) / 39.3701;
       const resistance = (w, oz, len) => 1.724e-8 * (len / 1000) / ((w / 1000) * (34.8e-6 * oz));
+      const fmtR = ohm => ohm >= 1 ? ohm.toFixed(2) + ' Ω' : (ohm * 1000).toFixed(1) + ' mΩ';
+      const fmtDrop = mv => mv >= 1000 ? (mv / 1000).toFixed(2) + ' <small>V</small>' : mv.toFixed(0) + ' <small>mV</small>';
+      const fmtPower = mw => mw >= 1000 ? (mw / 1000).toFixed(1) + ' <small>W</small>' : mw.toFixed(0) + ' <small>mW</small>';
 
-      function drawChart(p, k, I) {
-        const W = [], n = 60;
-        for (let i = 0; i < n; i++) W.push(0.1 + 4.9 * i / (n - 1));
-        const ext = W.map(x => current(x, p.oz, 0.048, p.dT));
-        const int = W.map(x => current(x, p.oz, 0.024, p.dT));
-        const ymax = Math.max(2, Math.ceil(Math.max(...ext) / 2) * 2);
-        const X = v => 60 + (v / 5) * 580;
+      const inputs = () => ({
+        w: clamp(parseFloat($('inWidthNum').value), 0.05, WMAX),
+        oz: $('inOz').value === 'custom'
+          ? clamp(parseFloat($('inOzCustom').value), 0.25, 20)
+          : parseFloat($('inOz').value),
+        layer: $('inLayer').value,
+        dT: clamp(parseFloat($('inRise').value), 1, 100),
+        n: clamp(parseInt($('inLayers').value, 10), 1, 8),
+        target: clamp(parseFloat($('inTarget').value), 0.01, 500),
+        len: clamp(parseFloat($('inLen').value), 1, 5000)
+      });
+
+      function syncCustom() { $('inOzCustom').hidden = $('inOz').value !== 'custom'; }
+
+      function drawChart(p, I1) {
+        const W = [], n = 80;
+        for (let i = 0; i < n; i++) W.push(0.05 + (WMAX - 0.05) * i / (n - 1));
+        const ext = W.map(x => p.n * current(x, p.oz, 0.048, p.dT));
+        const int = W.map(x => p.n * current(x, p.oz, 0.024, p.dT));
+        const ymax = Math.max(2, Math.ceil(Math.max(...ext) / 5) * 5);
+        const X = v => 60 + (v / WMAX) * 580;
         const Y = v => 210 - (v / ymax) * 180;
         const points = arr => arr.map((v, i) => X(W[i]).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
-        let s = '<title>Width vs current</title><desc>Current capacity curves for external and internal PCB traces.</desc>';
+        let s = '<title>Width vs total current</title><desc>Total current capacity curves for parallel external and internal PCB traces.</desc>';
         for (let i = 0; i <= 4; i++) {
           const v = ymax * i / 4, y = Y(v);
           s += '<line x1="60" y1="' + y + '" x2="640" y2="' + y + '" style="stroke:var(--border)" stroke-width="1"/>';
           s += '<text x="52" y="' + (y + 4) + '" text-anchor="end">' + v.toFixed(0) + '</text>';
         }
         for (let i = 0; i <= 5; i++) {
-          const x = X(i);
+          const wv = WMAX * i / 5, x = X(wv);
           s += '<line x1="' + x + '" y1="30" x2="' + x + '" y2="210" style="stroke:var(--border)" stroke-width="1" opacity="0.6"/>';
-          s += '<text x="' + x + '" y="230" text-anchor="middle">' + i + '</text>';
+          s += '<text x="' + x + '" y="230" text-anchor="middle">' + wv + '</text>';
         }
         s += '<text x="350" y="254" text-anchor="middle">Width (mm) / 线宽</text>';
         s += '<text x="14" y="24">Current (A) / 电流</text>';
         s += '<polyline points="' + points(int) + '" fill="none" style="stroke:var(--accent-2)" stroke-width="2" stroke-dasharray="5 4"/>';
         s += '<polyline points="' + points(ext) + '" fill="none" style="stroke:var(--accent)" stroke-width="2.5"/>';
-        const x = X(p.w);
+        const x = X(Math.min(p.w, WMAX));
         s += '<line x1="' + x + '" y1="30" x2="' + x + '" y2="210" style="stroke:var(--text-muted)" stroke-width="1" stroke-dasharray="3 4" opacity="0.75"/>';
-        s += '<circle cx="' + x + '" cy="' + Y(current(p.w, p.oz, 0.048, p.dT)) + '" r="4" style="fill:var(--accent)"/>';
-        s += '<circle cx="' + x + '" cy="' + Y(current(p.w, p.oz, 0.024, p.dT)) + '" r="4" style="fill:var(--accent-2)"/>';
-        s += '<circle cx="' + x + '" cy="' + Y(I) + '" r="7" fill="none" style="stroke:var(--text)" stroke-width="1.5"/>';
+        s += '<circle cx="' + x + '" cy="' + Y(p.n * current(p.w, p.oz, 0.048, p.dT)) + '" r="4" style="fill:var(--accent)"/>';
+        s += '<circle cx="' + x + '" cy="' + Y(p.n * current(p.w, p.oz, 0.024, p.dT)) + '" r="4" style="fill:var(--accent-2)"/>';
+        s += '<circle cx="' + x + '" cy="' + Y(p.n * I1) + '" r="7" fill="none" style="stroke:var(--text)" stroke-width="1.5"/>';
         $('chart').innerHTML = s;
       }
 
       function update() {
+        syncCustom();
         const p = inputs(), k = K[p.layer];
-        const I = current(p.w, p.oz, k, p.dT);
-        const wr = widthFor(p.target, p.oz, k, p.dT);
-        const R = resistance(p.w, p.oz, p.len);
-        $('vWidth').textContent = p.w.toFixed(1) + ' mm';
-        $('outCurrent').innerHTML = I.toFixed(2) + ' <small>A</small>';
+        const I1 = current(p.w, p.oz, k, p.dT);       // 单层允许电流
+        const Itot = I1 * p.n;                         // N 层并联总允许电流
+        const wr = widthFor(p.target / p.n, p.oz, k, p.dT); // 每层所需线宽
+        const R1 = resistance(p.w, p.oz, p.len);       // 单层电阻
+        const Req = R1 / p.n;                          // 并联等效电阻
+        $('vWidth').textContent = p.w.toFixed(2) + ' mm';
+        $('vRise').textContent = p.dT.toFixed(0) + ' °C';
+        $('vLayers').textContent = p.n;
+        document.querySelectorAll('.lg-n').forEach(el => el.textContent = p.n);
+        $('outCurrent').innerHTML = Itot.toFixed(2) + ' <small>A</small>';
         $('outWidth').innerHTML = wr.toFixed(2) + ' <small>mm</small>';
-        $('outDrop').innerHTML = (I * R * 1000).toFixed(0) + ' <small>mV</small>';
-        $('outPower').innerHTML = (I * I * R * 1000).toFixed(0) + ' <small>mW</small>';
-        $('hint').textContent = 'A = ' + area(p.w, p.oz).toFixed(1) + ' mil²  ·  R = ' + (R * 1000).toFixed(1) + ' mΩ  ·  1 oz = 1.37 mil = 34.8 µm';
-        drawChart(p, k, I);
+        $('outDrop').innerHTML = fmtDrop(I1 * R1 * 1000);
+        $('outPower').innerHTML = fmtPower(Itot * Itot * Req * 1000);
+        $('hint').textContent =
+          '单层 A = ' + area(p.w, p.oz).toFixed(1) + ' mil²  ·  ' +
+          '单层 I = ' + I1.toFixed(2) + ' A  ·  ' +
+          'R₁ = ' + fmtR(R1) + '  ·  ' +
+          'R_eq = ' + fmtR(Req) + '  ·  ' +
+          '铜厚 = ' + (p.oz * 34.8).toFixed(1) + ' µm = ' + (p.oz * 1.37).toFixed(2) + ' mil  ·  N = ' + p.n +
+          (wr > WMAX ? '  ·  ⚠ ' + (document.documentElement.getAttribute('data-lang') === 'en' ? 'required width exceeds 20 mm' : '所需线宽超出 20 mm 范围') : '');
+        drawChart(p, I1);
       }
 
-      ['inWidth', 'inOz', 'inLayer', 'inRise', 'inTarget', 'inLen'].forEach(id => {
+      $('inWidth').addEventListener('input', () => { $('inWidthNum').value = $('inWidth').value; update(); });
+      $('inWidthNum').addEventListener('input', () => {
+        const v = parseFloat($('inWidthNum').value);
+        if (isFinite(v)) $('inWidth').value = clamp(v, 0.1, WMAX);
+        update();
+      });
+      ['inOz', 'inOzCustom', 'inLayer', 'inRise', 'inLayers', 'inTarget', 'inLen'].forEach(id => {
         $(id).addEventListener('input', update);
         $(id).addEventListener('change', update);
       });
