@@ -69,10 +69,10 @@
           <div class="panel-label">01 / <span class="lang-zh">输入参数</span><span class="lang-en">Inputs</span></div>
           <div class="ctrl-grid">
             <div class="ctrl">
-              <label for="inWidth"><span class="lang-zh">线宽</span><span class="lang-en">Trace width</span><span class="ctrl-val" id="vWidth">1.0 mm</span></label>
-              <input type="range" id="inWidth" min="0.1" max="20" step="0.1" value="1" />
-              <input class="ctrl-num" type="number" id="inWidthNum" min="0.05" max="20" step="0.05" value="1" aria-label="Trace width in mm" />
-              <span class="ctrl-note"><span class="lang-zh">0.05 – 20 mm，可精确输入</span><span class="lang-en">0.05 – 20 mm, type an exact value</span></span>
+              <label for="inWidth"><span class="lang-zh">线宽</span><span class="lang-en">Trace width</span><span class="ctrl-val" id="vWidth">1.00 mm</span></label>
+              <input type="range" id="inWidth" min="0" max="1000" step="1" value="400" aria-label="Trace width (logarithmic slider)" />
+              <input class="ctrl-num" type="number" id="inWidthNum" min="0.01" step="any" value="1" aria-label="Trace width in mm, no upper limit" />
+              <span class="ctrl-note"><span class="lang-zh">不设上限，可直接输入任意值；滑块为对数刻度</span><span class="lang-en">No upper limit, type any value; slider is logarithmic</span></span>
             </div>
             <div class="ctrl">
               <label for="inOz"><span class="lang-zh">铜厚</span><span class="lang-en">Copper weight</span></label>
@@ -152,6 +152,7 @@
               <li><span class="lang-zh">N 层相同走线并联：总载流 = N × 单层载流，等效电阻 = 单层电阻 / N；反算线宽按目标电流 / N 计算。</span><span class="lang-en">With N parallel traces: total current = N × single-layer current, equivalent resistance = R / N; solve width using target current / N.</span></li>
               <li><span class="lang-zh">注意压降与层数无关：每条线仍分到单层电流，压降 = I<sub>单层</sub> × R<sub>单层</sub>；总功耗则随层数线性增加。</span><span class="lang-en">Voltage drop does not shrink with layers: each branch still carries the single-layer current, so drop = I₁ × R₁; total power grows linearly with N.</span></li>
               <li><span class="lang-zh">压降与功耗用铜电阻率 1.724×10⁻⁸ Ω·m 估算，未计入温升对电阻的影响。</span><span class="lang-en">Voltage drop and power use copper resistivity 1.724×10⁻⁸ Ω·m; temperature coefficient not included.</span></li>
+              <li><span class="lang-zh">线宽不设上限，数字框可输入任意值；曲线横轴会随线宽自动放大，对数滑块（0.01–1000 mm）只是快速调节手段。</span><span class="lang-en">Width has no upper limit — type any value; the chart x-axis scales automatically and the logarithmic slider (0.01–1000 mm) is only a quick control.</span></li>
             </ul>
           </div>
           <div class="note-card reveal">
@@ -205,7 +206,13 @@
       const $ = id => document.getElementById(id);
       const clamp = (v, a, b) => Math.min(b, Math.max(a, isFinite(v) ? v : a));
       const K = { ext: 0.048, int: 0.024 };
-      const WMAX = 20;
+      const WMIN = 0.01;              // 物理下限（0.01 mm），无上限
+      const WSLIDER = 1000;          // 对数滑块的可调终点（仅影响滑块手感，不是线宽上限）
+      const SMAX = 1000;
+      const sliderToW = s => WMIN * Math.pow(WSLIDER / WMIN, s / SMAX);
+      const wToSlider = w => SMAX * Math.log(clamp(w, WMIN, WSLIDER) / WMIN) / Math.log(WSLIDER / WMIN);
+      const fmtW = v => v < 1 ? v.toFixed(3) : v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : v.toFixed(0);
+      const chartMax = w => w <= 20 ? 20 : Math.ceil(w * 1.2 / 10) * 10;
 
       $('year').textContent = new Date().getFullYear();
       $('themeToggle').addEventListener('click', () => {
@@ -238,7 +245,7 @@
       const fmtPower = mw => mw >= 1000 ? (mw / 1000).toFixed(1) + ' <small>W</small>' : mw.toFixed(0) + ' <small>mW</small>';
 
       const inputs = () => ({
-        w: clamp(parseFloat($('inWidthNum').value), 0.05, WMAX),
+        w: clamp(parseFloat($('inWidthNum').value), WMIN, 1e6),
         oz: $('inOz').value === 'custom'
           ? clamp(parseFloat($('inOzCustom').value), 0.25, 20)
           : parseFloat($('inOz').value),
@@ -252,8 +259,9 @@
       function syncCustom() { $('inOzCustom').hidden = $('inOz').value !== 'custom'; }
 
       function drawChart(p, I1) {
+        const WMAX = chartMax(p.w);   // 曲线范围随线宽自动放大，不限制输入上限
         const W = [], n = 80;
-        for (let i = 0; i < n; i++) W.push(0.05 + (WMAX - 0.05) * i / (n - 1));
+        for (let i = 0; i < n; i++) W.push(WMIN + (WMAX - WMIN) * i / (n - 1));
         const ext = W.map(x => p.n * current(x, p.oz, 0.048, p.dT));
         const int = W.map(x => p.n * current(x, p.oz, 0.024, p.dT));
         const ymax = Math.max(2, Math.ceil(Math.max(...ext) / 5) * 5);
@@ -269,7 +277,7 @@
         for (let i = 0; i <= 5; i++) {
           const wv = WMAX * i / 5, x = X(wv);
           s += '<line x1="' + x + '" y1="30" x2="' + x + '" y2="210" style="stroke:var(--border)" stroke-width="1" opacity="0.6"/>';
-          s += '<text x="' + x + '" y="230" text-anchor="middle">' + wv + '</text>';
+          s += '<text x="' + x + '" y="230" text-anchor="middle">' + Number(wv.toFixed(1)) + '</text>';
         }
         s += '<text x="350" y="254" text-anchor="middle">Width (mm) / 线宽</text>';
         s += '<text x="14" y="24">Current (A) / 电流</text>';
@@ -291,7 +299,7 @@
         const wr = widthFor(p.target / p.n, p.oz, k, p.dT); // 每层所需线宽
         const R1 = resistance(p.w, p.oz, p.len);       // 单层电阻
         const Req = R1 / p.n;                          // 并联等效电阻
-        $('vWidth').textContent = p.w.toFixed(2) + ' mm';
+        $('vWidth').textContent = fmtW(p.w) + ' mm';
         $('vRise').textContent = p.dT.toFixed(0) + ' °C';
         $('vLayers').textContent = p.n;
         document.querySelectorAll('.lg-n').forEach(el => el.textContent = p.n);
@@ -305,16 +313,17 @@
           'R₁ = ' + fmtR(R1) + '  ·  ' +
           'R_eq = ' + fmtR(Req) + '  ·  ' +
           '铜厚 = ' + (p.oz * 34.8).toFixed(1) + ' µm = ' + (p.oz * 1.37).toFixed(2) + ' mil  ·  N = ' + p.n +
-          (wr > WMAX ? '  ·  ⚠ ' + (document.documentElement.getAttribute('data-lang') === 'en' ? 'required width exceeds 20 mm' : '所需线宽超出 20 mm 范围') : '');
+          '  ·  曲线 0–' + chartMax(p.w) + ' mm';
         drawChart(p, I1);
       }
 
-      $('inWidth').addEventListener('input', () => { $('inWidthNum').value = $('inWidth').value; update(); });
+      $('inWidth').addEventListener('input', () => { $('inWidthNum').value = fmtW(sliderToW(parseFloat($('inWidth').value))); update(); });
       $('inWidthNum').addEventListener('input', () => {
         const v = parseFloat($('inWidthNum').value);
-        if (isFinite(v)) $('inWidth').value = clamp(v, 0.1, WMAX);
+        if (isFinite(v)) $('inWidth').value = wToSlider(v);
         update();
       });
+      $('inWidth').value = wToSlider(parseFloat($('inWidthNum').value) || 1);
       ['inOz', 'inOzCustom', 'inLayer', 'inRise', 'inLayers', 'inTarget', 'inLen'].forEach(id => {
         $(id).addEventListener('input', update);
         $(id).addEventListener('change', update);
