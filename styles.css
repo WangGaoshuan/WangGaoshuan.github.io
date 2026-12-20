@@ -912,6 +912,9 @@ ul { list-style: none; }
 .ref-table td { font-family: var(--font-mono); color: var(--text-soft); }
 .ref-table tr:last-child td { border-bottom: none; }
 .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.verdict { margin-top: 8px; font-weight: 600; }
+.verdict.ok { color: var(--accent); }
+.verdict.warn { color: #e05a47; }
 .ctrl [hidden] { display: none !important; }
 .ctrl-num { margin-top: 8px; }
 .ctrl-note { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }

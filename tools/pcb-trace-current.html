@@ -69,7 +69,7 @@
           <div class="panel-label">01 / <span class="lang-zh">输入参数</span><span class="lang-en">Inputs</span></div>
           <div class="ctrl-grid">
             <div class="ctrl">
-              <label for="inWidth"><span class="lang-zh">线宽</span><span class="lang-en">Trace width</span><span class="ctrl-val" id="vWidth">1.00 mm</span></label>
+              <label for="inWidth"><span class="lang-zh">当前线宽</span><span class="lang-en">Current width</span><span class="ctrl-val" id="vWidth">1.00 mm</span></label>
               <input type="range" id="inWidth" min="0" max="1000" step="1" value="400" aria-label="Trace width (logarithmic slider)" />
               <input class="ctrl-num" type="number" id="inWidthNum" min="0.01" step="any" value="1" aria-label="Trace width in mm, no upper limit" />
               <span class="ctrl-note"><span class="lang-zh">不设上限，可直接输入任意值；滑块为对数刻度</span><span class="lang-en">No upper limit, type any value; slider is logarithmic</span></span>
@@ -125,11 +125,12 @@
           <div class="panel-label">02 / <span class="lang-zh">计算结果</span><span class="lang-en">Results</span></div>
           <div class="metrics">
             <div class="metric"><div class="m-label"><span class="lang-zh">允许持续电流（总）</span><span class="lang-en">Max current (total)</span></div><div class="m-value" id="outCurrent">2.38 <small>A</small></div></div>
-            <div class="metric"><div class="m-label"><span class="lang-zh">每层所需线宽</span><span class="lang-en">Width per layer</span></div><div class="m-value" id="outWidth">1.37 <small>mm</small></div></div>
+            <div class="metric"><div class="m-label"><span class="lang-zh">目标电流所需线宽（最小）</span><span class="lang-en">Min width for target</span></div><div class="m-value" id="outWidth">1.37 <small>mm</small></div></div>
             <div class="metric"><div class="m-label"><span class="lang-zh">压降 @ 允许电流</span><span class="lang-en">Voltage drop</span></div><div class="m-value" id="outDrop">59 <small>mV</small></div></div>
             <div class="metric"><div class="m-label"><span class="lang-zh">总走线功耗</span><span class="lang-en">Total power loss</span></div><div class="m-value" id="outPower">140 <small>mW</small></div></div>
           </div>
           <div class="panel-hint" id="hint">A = 53.9 mil² · R = 24.8 mΩ · 1 oz = 1.37 mil = 34.8 µm</div>
+          <div class="panel-hint verdict" id="verdict"></div>
 
           <div class="chart-wrap">
             <div class="panel-label">03 / <span class="lang-zh">线宽 - 总载流曲线</span><span class="lang-en">Width vs total current</span></div>
@@ -153,6 +154,7 @@
               <li><span class="lang-zh">注意压降与层数无关：每条线仍分到单层电流，压降 = I<sub>单层</sub> × R<sub>单层</sub>；总功耗则随层数线性增加。</span><span class="lang-en">Voltage drop does not shrink with layers: each branch still carries the single-layer current, so drop = I₁ × R₁; total power grows linearly with N.</span></li>
               <li><span class="lang-zh">压降与功耗用铜电阻率 1.724×10⁻⁸ Ω·m 估算，未计入温升对电阻的影响。</span><span class="lang-en">Voltage drop and power use copper resistivity 1.724×10⁻⁸ Ω·m; temperature coefficient not included.</span></li>
               <li><span class="lang-zh">线宽不设上限，数字框可输入任意值；曲线横轴会随线宽自动放大，对数滑块（0.01–1000 mm）只是快速调节手段。</span><span class="lang-en">Width has no upper limit — type any value; the chart x-axis scales automatically and the logarithmic slider (0.01–1000 mm) is only a quick control.</span></li>
+              <li><span class="lang-zh">输入区「当前线宽」是实际画多宽，用来算能过多大电流；结果区「所需线宽」是按目标电流反算的最小值，两者互不联动。压降与功耗按允许持续电流（而非目标电流）计算。</span><span class="lang-en">"Current width" is the width you actually route, used to find the maximum current; "Min width" is worked backwards from the target current. They are independent. Voltage drop and power use the max current, not the target.</span></li>
             </ul>
           </div>
           <div class="note-card reveal">
@@ -314,6 +316,16 @@
           'R_eq = ' + fmtR(Req) + '  ·  ' +
           '铜厚 = ' + (p.oz * 34.8).toFixed(1) + ' µm = ' + (p.oz * 1.37).toFixed(2) + ' mil  ·  N = ' + p.n +
           '  ·  曲线 0–' + chartMax(p.w) + ' mm';
+        const zh = document.documentElement.getAttribute('data-lang') !== 'en';
+        const vd = $('verdict');
+        vd.className = 'panel-hint verdict ' + (p.w >= wr ? 'ok' : 'warn');
+        vd.textContent = p.w >= wr
+          ? (zh
+            ? '✓ 当前线宽 ' + fmtW(p.w) + ' mm ≥ 所需 ' + wr.toFixed(2) + ' mm，按目标电流 ' + p.target + ' A 载流余量约 ' + (Itot / p.target).toFixed(1) + '×'
+            : '✓ Current width ' + fmtW(p.w) + ' mm ≥ required ' + wr.toFixed(2) + ' mm; about ' + (Itot / p.target).toFixed(1) + '× headroom at ' + p.target + ' A')
+          : (zh
+            ? '⚠ 当前线宽不足：要过 ' + p.target + ' A，每层至少需要 ' + wr.toFixed(2) + ' mm'
+            : '⚠ Width too small: at least ' + wr.toFixed(2) + ' mm per layer is needed for ' + p.target + ' A');
         drawChart(p, I1);
       }
 
